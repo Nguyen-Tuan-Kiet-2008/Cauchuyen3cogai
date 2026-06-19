@@ -1,0 +1,858 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thế Giới Túi Mù Kỳ Diệu - Truyện Cổ Tích</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fef3c7;
+            background-image: radial-gradient(#fde68a 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .fancy-title {
+            font-family: 'Comfortaa', cursive;
+        }
+        /* Hiệu ứng rung nhẹ khi di chuột qua túi mù chưa mở */
+        @keyframes gentle-wiggle {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-3deg) scale(1.03); }
+            75% { transform: rotate(3deg) scale(1.03); }
+        }
+        .wiggle-hover:hover {
+            animation: gentle-wiggle 0.5s ease-in-out infinite;
+        }
+        /* Hiệu ứng nhịp đập trái tim cho nút quay lại */
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .heart-pulse {
+            animation: heartbeat 1.4s infinite;
+        }
+        /* Tùy biến thanh cuộn cho khu vực kéo thả ngang */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #fef3c7;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #f59e0b;
+            border-radius: 10px;
+        }
+        /* Hiệu ứng mờ ảo lấp lánh khi kéo thả thành công */
+        .drag-over {
+            border-color: #f59e0b !important;
+            background-color: #fef3c7 !important;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden text-slate-800">
+
+    <script>
+        const SoundFX = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playCorrect() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // Đồ - Mi - Sol - Đố rực rỡ
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    gain.gain.setValueAtTime(0.2, now + idx * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.1);
+                    osc.stop(now + idx * 0.1 + 0.5);
+                });
+            },
+            playWrong() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.35);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.linearRampToValueAtTime(0.001, now + 0.35);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            },
+            playRip() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 0.45;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(900, now);
+                filter.frequency.exponentialRampToValueAtTime(250, now + 0.4);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+                noise.stop(now + 0.45);
+            },
+            playPop() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(850, now + 0.13);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+        };
+    </script>
+
+    <header class="py-5 px-4 text-center bg-white/80 backdrop-blur-md border-b-4 border-amber-300 shadow-md">
+        <h1 class="fancy-title text-2xl md:text-4xl font-extrabold text-amber-600 drop-shadow-sm flex items-center justify-center gap-2">
+            🎈 THẾ GIỚI TÚI MÙ KỲ DIỆU 🎈
+        </h1>
+        <p class="text-slate-600 mt-1 text-xs md:text-sm font-semibold">Khám phá câu chuyện "Ba cô con gái" đầy ý nghĩa qua việc bóc túi!</p>
+    </header>
+
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 flex flex-col items-center justify-center relative">
+
+        <div id="grid-screen" class="w-full flex flex-col items-center">
+            <div class="mb-6 text-center bg-amber-100/90 px-5 py-3 rounded-2xl border-2 border-amber-200 shadow-sm max-w-md">
+                <p class="text-amber-800 font-bold text-sm md:text-base">💡 Nhấn chọn một chiếc túi để khám phá thử thách!</p>
+                <p class="text-amber-600 text-xs mt-1 font-extrabold">Đã giải mã: <span id="progress-text" class="text-lg text-rose-500">0</span> / 8 câu</p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 md:gap-6 w-full max-w-4xl px-2">
+                <button onclick="openBag(1)" id="bag-1" class="wiggle-hover relative aspect-[4/5] bg-gradient-to-br from-rose-400 to-red-500 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center justify-between p-4 overflow-hidden group transition-all duration-300">
+                    <div class="w-full flex justify-between items-center text-white/80 font-black text-[10px]"><span>SWEET</span><span>✨</span></div>
+                    <span class="text-white font-black text-5xl drop-shadow-md">1</span>
+                    <span class="bg-white/30 text-white font-extrabold px-3 py-1 rounded-full text-[10px] tracking-wider">HỒNG DÂU</span>
+                </button>
+
+                <button onclick="openBag(2)" id="bag-2" class="wiggle-hover relative aspect-[4/5] bg-gradient-to-br from-amber-400 to-orange-500 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center justify-between p-4 overflow-hidden group transition-all duration-300">
+                    <div class="w-full flex justify-between items-center text-white/80 font-black text-[10px]"><span>MAGIC</span><span>🌟</span></div>
+                    <span class="text-white font-black text-5xl drop-shadow-md">2</span>
+                    <span class="bg-white/30 text-white font-extrabold px-3 py-1 rounded-full text-[10px] tracking-wider">CAM XOÀI</span>
+                </button>
+
+                <button onclick="openBag(3)" id="bag-3" class="wiggle-hover relative aspect-[4/5] bg-gradient-to-br from-emerald-400 to-teal-500 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center justify-between p-4 overflow-hidden group transition-all duration-300">
+                    <div class="w-full flex justify-between items-center text-white/80 font-black text-[10px]"><span>FRESH</span><span>🍀</span></div>
+                    <span class="text-white font-black text-5xl drop-shadow-md">3</span>
+                    <span class="bg-white/30 text-white font-extrabold px-3 py-1 rounded-full text-[10px] tracking-wider">BẠC HÀ</span>
+                </button>
+
+                <button onclick="openBag(4)" id="bag-4" class="wiggle-hover relative aspect-[4/5] bg-gradient-to-br from-cyan-400 to-blue-500 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center justify-between p-4 overflow-hidden group transition-all duration-300">
+                    <div class="w-full flex justify-between items-center text-white/80 font-black text-[10px]"><span>OCEAN</span><span>💎</span></div>
+                    <span class="text-white font-black text-5xl drop-shadow-md">4</span>
+                    <span class="bg-white/30 text-white font-extrabold px-3 py-1 rounded-full text-[10px] tracking-wider">XANH LAM</span>
+                </button>
+
+                <button onclick="openBag(5)" id="bag-5" class="wiggle-hover relative aspect-[4/5] bg-gradient-to-br from-purple-400 to-fuchsia-500 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center justify-between p-4 overflow-hidden group transition-all duration-300">
+                    <div class="w-full flex justify-between items-center text-white/80 font-black text-[10px]"><span>MYSTIC</span><span>🔮</span></div>
+                    <span class="text-white font-black text-5xl drop-shadow-md">5</span>
+                    <span class="bg-white/30 text-white font-extrabold px-3 py-1 rounded-full text-[10px] tracking-wider">KHOAI MÔN</span>
+                </button>
+
+                <button onclick="openBag(6)" id="bag-6" class="wiggle-hover relative aspect-[4/5] bg-gradient-to-br from-yellow-300 to-lime-500 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center justify-between p-4 overflow-hidden group transition-all duration-300">
+                    <div class="w-full flex justify-between items-center text-white/80 font-black text-[10px]"><span>SUNNY</span><span>🌻</span></div>
+                    <span class="text-white font-black text-5xl drop-shadow-md">6</span>
+                    <span class="bg-white/30 text-white font-extrabold px-3 py-1 rounded-full text-[10px] tracking-wider">CHANH MUỐI</span>
+                </button>
+
+                <button onclick="openBag(7)" id="bag-7" class="wiggle-hover relative aspect-[4/5] bg-gradient-to-br from-violet-400 to-indigo-600 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center justify-between p-4 overflow-hidden group transition-all duration-300">
+                    <div class="w-full flex justify-between items-center text-white/80 font-black text-[10px]"><span>GALAXY</span><span>🌌</span></div>
+                    <span class="text-white font-black text-5xl drop-shadow-md">7</span>
+                    <span class="bg-white/30 text-white font-extrabold px-3 py-1 rounded-full text-[10px] tracking-wider">OẢI HƯƠNG</span>
+                </button>
+
+                <button onclick="openBag(8)" id="bag-8" class="wiggle-hover relative aspect-[4/5] bg-gradient-to-br from-pink-400 to-rose-600 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center justify-between p-4 overflow-hidden group transition-all duration-300">
+                    <div class="w-full flex justify-between items-center text-white/80 font-black text-[10px]"><span>SWEETIE</span><span>🍭</span></div>
+                    <span class="text-white font-black text-5xl drop-shadow-md">8</span>
+                    <span class="bg-white/30 text-white font-extrabold px-3 py-1 rounded-full text-[10px] tracking-wider">KẸO BÔNG</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="rip-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md">
+            <div class="relative w-80 h-[400px] flex items-center justify-center">
+                <div id="rip-left" class="absolute left-0 top-0 w-1/2 h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-l-3xl border-l-4 border-y-4 border-white flex items-center justify-end overflow-hidden transition-all duration-1000 ease-in-out transform origin-left">
+                    <div class="h-full w-4 bg-amber-600/30 blur-xs flex flex-col justify-around py-4">
+                        <div class="w-2 h-2 rounded-full bg-white/40"></div>
+                        <div class="w-2 h-2 rounded-full bg-white/40"></div>
+                        <div class="w-2 h-2 rounded-full bg-white/40"></div>
+                    </div>
+                </div>
+                <div id="rip-right" class="absolute right-0 top-0 w-1/2 h-full bg-gradient-to-l from-amber-400 to-orange-500 rounded-r-3xl border-r-4 border-y-4 border-white flex items-center justify-start overflow-hidden transition-all duration-1000 ease-in-out transform origin-right">
+                    <div class="h-full w-4 bg-amber-600/30 blur-xs flex flex-col justify-around py-4">
+                        <div class="w-2 h-2 rounded-full bg-white/40"></div>
+                        <div class="w-2 h-2 rounded-full bg-white/40"></div>
+                        <div class="w-2 h-2 rounded-full bg-white/40"></div>
+                    </div>
+                </div>
+                <div id="rip-line" class="absolute left-1/2 top-0 -translate-x-1/2 w-1 h-full border-l-2 border-dashed border-red-500 z-10 transition-opacity duration-300"></div>
+                <div id="rip-sparkle" class="absolute text-center z-20 pointer-events-none text-white font-black text-xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] transition-all duration-500">
+                    💥 ĐANG XÉ... 💥
+                </div>
+            </div>
+        </div>
+
+        <div id="question-screen" class="hidden w-full max-w-4xl bg-white/95 rounded-3xl shadow-2xl border-4 border-amber-300 p-4 md:p-6 flex flex-col justify-between min-h-[480px] relative transition-all duration-500">
+            
+            <div id="question-header" class="text-center border-b-2 border-amber-100 pb-3 mb-3 shrink-0">
+                <span id="question-number-badge" class="bg-amber-500 text-white font-extrabold px-4 py-1 rounded-full text-xs uppercase tracking-wider shadow">CÂU HỎI 1</span>
+                <h2 id="question-title" class="text-lg md:text-xl font-extrabold text-slate-800 mt-2 px-2 leading-snug">Câu hỏi chi tiết nằm tại đây?</h2>
+            </div>
+
+            <div id="question-body" class="flex-grow flex flex-col items-center justify-center my-2 px-1 overflow-visible">
+                </div>
+
+            <div id="feedback-alert" class="hidden w-full max-w-md mx-auto my-2 text-center py-2 px-4 rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2 text-sm shrink-0">
+                </div>
+
+            <div id="submit-action-container" class="hidden w-full flex justify-center mt-2 pb-1 shrink-0">
+                <button id="btn-submit" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-sm md:text-base px-6 py-2.5 rounded-xl shadow-md transition-transform active:scale-95 flex items-center gap-2">
+                    <span>Nộp Bài</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+            
+            <div class="h-12"></div>
+
+            <div class="absolute bottom-3 right-3 z-30">
+                <button onclick="backToGrid()" class="group bg-gradient-to-r from-rose-400 to-pink-500 hover:from-rose-500 hover:to-pink-600 text-white p-3 rounded-full shadow-lg border-2 border-white flex items-center gap-2 transition-all duration-300 transform hover:scale-105 active:scale-95">
+                    <svg class="w-5 h-5 fill-current heart-pulse text-white" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                    <span class="font-extrabold text-xs pr-1 group-hover:block hidden transition-all duration-300">Quay lại túi mù</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="completion-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md px-4">
+            <div class="bg-white border-4 border-amber-400 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl relative transform scale-90 transition-transform duration-500" id="completion-box">
+                <div class="text-6xl mb-3">🏆</div>
+                <h3 class="fancy-title text-2xl font-black text-amber-600">Tuyệt Vời Quá!</h3>
+                <p class="text-slate-600 mt-2 font-semibold text-sm md:text-base leading-relaxed">
+                    Con đã hoàn thành xuất sắc tất cả 8 câu hỏi trong Thế Giới Túi Mù Kỳ Diệu! Mẹ sẽ rất tự hào về một người con hiếu thảo, thông minh như con đấy!
+                </p>
+                <button onclick="restartGame()" class="mt-5 w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold py-3 rounded-2xl shadow-lg hover:from-amber-600 hover:to-orange-600 active:scale-95 transition-transform">
+                    Chơi Lại Từ Đầu 🔄
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="py-3 text-center bg-white/40 border-t border-amber-200 text-slate-500 text-[10px] md:text-xs font-semibold">
+        © 2026 Thế Giới Học Tập Sáng Tạo. Tranh cổ tích dân gian Việt Nam.
+    </footer>
+
+    <canvas id="confetti-canvas" class="pointer-events-none fixed inset-0 w-full h-full z-40 hidden"></canvas>
+
+    <script>
+        let openedBags = {
+            1: false, 2: false, 3: false, 4: false,
+            5: false, 6: false, 7: false, 8: false
+        };
+        let currentBag = null;
+        let answeredQuestions = 0;
+
+        // Lưu câu trả lời tự luận cho câu 7 & 8
+        let essayAnswers = { 7: "", 8: "" };
+
+        // Thứ tự đáp án chuẩn của câu số 6 (Từ tranh 1 đến tranh 6) - ĐÃ SỬA TÊN ẢNH THEO THƯ MỤC
+        const correctOrderQ6 = [
+            "anh1.png", // Tranh 1: Sống hạnh phúc, sóc xuất hiện
+            "anh2.png", // Tranh 2: Mẹ ốm giao thư cho Sóc
+            "anh3.png", // Tranh 3: Sóc đưa thư cho chị cả giặt quần áo
+            "anh4.png", // Tranh 4: Sóc đưa thư cho chị hai quay tơ
+            "anh5.png", // Tranh 5: Sóc đưa thư cho cô út nhào bột
+            "anh6.png"  // Tranh 6: Cô út chạy về ôm mẹ hiền ấm áp
+        ];
+
+        // Mảng xáo trộn lưu trạng thái sắp xếp hiện tại của người dùng
+        let currentOrderQ6 = [...correctOrderQ6];
+
+        // Cập nhật câu hỏi và danh sách đáp án chuẩn xác theo yêu cầu người dùng - ĐÃ SỬA TÊN ẢNH THEO THƯ MỤC
+        const questionsData = {
+            1: {
+                title: "Trong câu chuyện có những nhân vật nào?",
+                type: "mcq",
+                options: [
+                    { key: "A", text: "Bà mẹ, chị cả, chị hai, sóc con" },
+                    { key: "B", text: "Bà mẹ, chị cả, chị hai, cô út, sóc con", correct: true }
+                ]
+            },
+            2: {
+                title: "Ai đã mang thư báo tin khi mẹ ốm?",
+                type: "mcq",
+                options: [
+                    { key: "A", text: "Cô út" },
+                    { key: "B", text: "Chị cả" },
+                    { key: "C", text: "Chị hai" },
+                    { key: "D", text: "Sóc con", correct: true }
+                ]
+            },
+            3: {
+                title: "Chị cả biến thành con gì?",
+                type: "mcq",
+                options: [
+                    { key: "A", text: "Con nhện" },
+                    { key: "B", text: "Con rùa", correct: true }
+                ]
+            },
+            4: {
+                title: "Chị hai biến thành con gì?",
+                type: "mcq",
+                options: [
+                    { key: "A", text: "Con nhện", correct: true },
+                    { key: "B", text: "Con rùa" }
+                ]
+            },
+            5: {
+                title: "Khi biết mẹ ốm, cô út đã làm gì?",
+                type: "mcq",
+                options: [
+                    { key: "A", text: "Chạy về thăm mẹ ngay lập tức", correct: true },
+                    { key: "B", text: "Ngồi nhào bột tiếp" }
+                ]
+            },
+            6: {
+                title: "Sắp xếp 6 bức tranh theo đúng thứ tự câu chuyện (Kéo thả hoặc nhấn 2 bức tranh để hoán đổi)",
+                type: "sorting"
+            },
+            7: {
+                title: "Kể lại một đoạn truyện mà con thích nhất",
+                type: "essay",
+                image: "anh1.png"
+            },
+            8: {
+                title: "Nếu là con, con sẽ làm gì khi mẹ ốm?",
+                type: "essay",
+                image: "anh6.png"
+            }
+        };
+
+        function openBag(bagNum) {
+            if (openedBags[bagNum]) return;
+            currentBag = bagNum;
+
+            SoundFX.playRip();
+
+            const overlay = document.getElementById('rip-overlay');
+            const ripLeft = document.getElementById('rip-left');
+            const ripRight = document.getElementById('rip-right');
+            const ripLine = document.getElementById('rip-line');
+            const ripSparkle = document.getElementById('rip-sparkle');
+
+            // Lấy sắc màu gradient từ túi mù gốc ngoài màn hình
+            const originalBag = document.getElementById(`bag-${bagNum}`);
+            const bagBgClass = originalBag.className;
+            const fromColor = bagBgClass.match(/from-[a-z0-9-]+/)[0];
+            const toColor = bagBgClass.match(/to-[a-z0-9-]+/)[0];
+
+            ripLeft.className = `absolute left-0 top-0 w-1/2 h-full bg-gradient-to-br ${fromColor} ${toColor} rounded-l-3xl border-l-4 border-y-4 border-white flex items-center justify-end overflow-hidden transition-all duration-1000 ease-in-out transform origin-left`;
+            ripRight.className = `absolute right-0 top-0 w-1/2 h-full bg-gradient-to-br ${fromColor} ${toColor} rounded-r-3xl border-r-4 border-y-4 border-white flex items-center justify-start overflow-hidden transition-all duration-1000 ease-in-out transform origin-right`;
+
+            ripSparkle.innerHTML = `💥 ĐANG XÉ TÚI MÙ SỐ ${bagNum}... 💥`;
+
+            overlay.classList.remove('hidden');
+            ripLeft.style.transform = 'none';
+            ripRight.style.transform = 'none';
+            ripLine.style.opacity = '1';
+
+            // Kéo giật rách túi mù sang hai bên
+            setTimeout(() => {
+                ripLeft.style.transform = 'translateX(-125%) rotate(-12deg)';
+                ripRight.style.transform = 'translateX(125%) rotate(12deg)';
+                ripLine.style.opacity = '0';
+                ripSparkle.innerHTML = `🌟 XUẤT HIỆN CÂU HỎI! 🌟`;
+                SoundFX.playPop();
+                startConfetti(35);
+            }, 600);
+
+            // Vào chi tiết màn hình câu hỏi
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                document.getElementById('grid-screen').classList.add('hidden');
+                document.getElementById('question-screen').classList.remove('hidden');
+                loadQuestion(bagNum);
+            }, 1800);
+        }
+
+        function loadQuestion(bagNum) {
+            const data = questionsData[bagNum];
+            
+            document.getElementById('question-number-badge').innerText = `Câu hỏi số ${bagNum}`;
+            document.getElementById('question-title').innerText = data.title;
+            
+            const feedbackAlert = document.getElementById('feedback-alert');
+            feedbackAlert.classList.add('hidden');
+            feedbackAlert.innerText = '';
+            
+            const submitContainer = document.getElementById('submit-action-container');
+            submitContainer.classList.add('hidden');
+
+            const body = document.getElementById('question-body');
+            body.innerHTML = ''; 
+
+            if (data.type === "mcq") {
+                // Phân bổ ô trắc nghiệm gọn gàng, tránh tràn khung câu hỏi
+                const optionsGrid = document.createElement('div');
+                optionsGrid.className = "grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-xl px-2 py-2";
+                
+                data.options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 active:scale-95 transition-all text-slate-800 font-extrabold text-sm md:text-base px-5 py-3 rounded-xl shadow-sm text-left flex items-start gap-3 w-full cursor-pointer";
+                    btn.innerHTML = `
+                        <span class="bg-amber-500 text-white rounded-md px-2 py-0.5 text-xs">${opt.key}</span>
+                        <span class="flex-grow">${opt.text}</span>
+                    `;
+                    btn.onclick = () => checkMCQAnswer(btn, opt.correct);
+                    optionsGrid.appendChild(btn);
+                });
+                body.appendChild(optionsGrid);
+
+            } else if (data.type === "sorting") {
+                // Sắp xếp câu 6: Thiết kế 1 hàng ngang duy nhất tỉ lệ 16:9 hỗ trợ Kéo Thả và Chạm Tráo Đổi
+                if (JSON.stringify(currentOrderQ6) === JSON.stringify(correctOrderQ6)) {
+                    shuffleArray(currentOrderQ6);
+                }
+
+                const infoText = document.createElement('p');
+                infoText.className = "text-[11px] md:text-xs text-amber-700 font-bold mb-2 text-center bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200";
+                infoText.innerText = "🖱️ Dùng chuột kéo-thả hoán đổi tranh HOẶC chạm chọn liên tiếp 2 tranh để hoán đổi vị trí!";
+                body.appendChild(infoText);
+
+                // Thùng chứa ngang có thể vuốt cuốn mượt mà trên mobile
+                const scrollContainer = document.createElement('div');
+                scrollContainer.className = "w-full overflow-x-auto py-3 px-2 custom-scrollbar flex items-center justify-start md:justify-center gap-3 bg-amber-50/40 border-2 border-amber-200 rounded-2xl min-h-[140px]";
+                scrollContainer.id = "sorting-row";
+
+                renderDraggableSortingRow(scrollContainer);
+                body.appendChild(scrollContainer);
+
+                submitContainer.classList.remove('hidden');
+                const btnSubmit = document.getElementById('btn-submit');
+                btnSubmit.innerHTML = `
+                    <span>Nộp Bài</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                `;
+                btnSubmit.onclick = submitSortingAnswer;
+
+            } else if (data.type === "essay") {
+                // Câu 7 & 8: Tự luận kể chuyện bằng tranh vẽ (đã loại bỏ khung nhập chữ theo yêu cầu)
+                const essayContainer = document.createElement('div');
+                essayContainer.className = "flex flex-col items-center gap-4 w-full max-w-xl";
+
+                const imgContainer = document.createElement('div');
+                imgContainer.className = "w-full aspect-[16/9] overflow-hidden rounded-2xl shadow-lg border-4 border-amber-300 relative bg-amber-50 transform hover:scale-[1.01] transition-transform duration-300";
+                
+                const img = document.createElement('img');
+                img.src = data.image;
+                img.alt = "Ảnh minh họa";
+                img.className = "w-full h-full object-cover";
+                img.onerror = () => {
+                    img.src = `https://placehold.co/600x338/fef3c7/b45309?text=Minh+Hoa+Cau+${bagNum}`;
+                };
+                imgContainer.appendChild(img);
+
+                const promptText = document.createElement('div');
+                promptText.className = "text-center text-amber-800 font-extrabold text-xs md:text-sm mt-1 bg-amber-100/90 px-4 py-2.5 rounded-2xl border-2 border-amber-200 shadow-sm leading-relaxed";
+                promptText.innerHTML = `🌟 Con hãy quan sát bức tranh <strong>`;
+
+                essayContainer.appendChild(imgContainer);
+                essayContainer.appendChild(promptText);
+                body.appendChild(essayContainer);
+
+                // Cập nhật nút kể chuyện xong
+                submitContainer.classList.remove('hidden');
+                const btnSubmit = document.getElementById('btn-submit');
+                btnSubmit.innerHTML = `
+                    <span>Con Đã Kể Xong! 🎤✨</span>
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/></svg>
+                `;
+                btnSubmit.onclick = () => submitEssayAnswer(bagNum);
+            }
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Lưu chỉ số phần tử đang được click chọn trước (để hỗ trợ hoán đổi bằng chạm)
+        let firstSelectedIndex = null;
+
+        function renderDraggableSortingRow(container) {
+            container.innerHTML = '';
+            
+            currentOrderQ6.forEach((imgName, index) => {
+                // Tạo một khối bọc tranh kiểu ngang 16:9
+                const card = document.createElement('div');
+                card.className = "flex-none w-28 md:w-32 aspect-[16/9] relative rounded-lg border-2 border-amber-300 shadow-sm bg-white overflow-hidden transition-all transform hover:shadow cursor-grab active:cursor-grabbing select-none";
+                card.id = `sort-item-${index}`;
+                card.draggable = true;
+
+                // Nổi số thứ tự hiện tại của tranh
+                const numTag = document.createElement('span');
+                numTag.className = "absolute top-1 left-1 bg-amber-500 text-white font-extrabold text-[10px] w-5 h-5 rounded-full flex items-center justify-center z-10 shadow";
+                numTag.innerText = index + 1;
+                card.appendChild(numTag);
+
+                // Thẻ hình ảnh
+                const imgEl = document.createElement('img');
+                imgEl.src = imgName;
+                imgEl.alt = `Tranh ${index+1}`;
+                imgEl.className = "w-full h-full object-cover pointer-events-none";
+                imgEl.onerror = () => {
+                    imgEl.src = `https://placehold.co/200x112/fde68a/b45309?text=Tranh+${index+1}`;
+                };
+                card.appendChild(imgEl);
+
+                // Viền chọn nổi bật khi click-to-swap
+                if (firstSelectedIndex === index) {
+                    card.classList.add('ring-4', 'ring-amber-500', 'border-transparent');
+                }
+
+                // --- SỰ KIỆN KÉO THẢ MẠNH MẼ (DÀNH CHO CHUỘT) ---
+                card.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', index);
+                    card.classList.add('opacity-55');
+                });
+
+                card.addEventListener('dragend', () => {
+                    card.classList.remove('opacity-55');
+                    // Xóa tất cả trạng thái viền drag-over
+                    document.querySelectorAll('#sorting-row > div').forEach(el => el.classList.remove('drag-over'));
+                });
+
+                card.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    card.classList.add('drag-over');
+                });
+
+                card.addEventListener('dragleave', () => {
+                    card.classList.remove('drag-over');
+                });
+
+                card.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    const fromIndex = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                    const toIndex = index;
+                    
+                    if (fromIndex !== toIndex) {
+                        // Tráo đổi vị trí trong mảng
+                        const temp = currentOrderQ6[fromIndex];
+                        currentOrderQ6[fromIndex] = currentOrderQ6[toIndex];
+                        currentOrderQ6[toIndex] = temp;
+                        
+                        SoundFX.playPop();
+                        renderDraggableSortingRow(container);
+                    }
+                });
+
+                // --- SỰ KIỆN CHẠM/CLICK TRÁO ĐỔI LINH HOẠT ---
+                card.addEventListener('click', () => {
+                    if (firstSelectedIndex === null) {
+                        // Click tranh đầu tiên
+                        firstSelectedIndex = index;
+                        renderDraggableSortingRow(container);
+                    } else {
+                        // Click tranh thứ hai -> thực hiện swap
+                        if (firstSelectedIndex !== index) {
+                            const temp = currentOrderQ6[firstSelectedIndex];
+                            currentOrderQ6[firstSelectedIndex] = currentOrderQ6[index];
+                            currentOrderQ6[index] = temp;
+                            SoundFX.playPop();
+                        }
+                        firstSelectedIndex = null;
+                        renderDraggableSortingRow(container);
+                    }
+                });
+
+                container.appendChild(card);
+            });
+        }
+
+        function checkMCQAnswer(selectedBtn, isCorrect) {
+            const allButtons = document.querySelectorAll('.option-btn');
+            allButtons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+            });
+
+            const alertBox = document.getElementById('feedback-alert');
+            alertBox.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+
+            if (isCorrect) {
+                selectedBtn.classList.remove('bg-amber-50', 'border-amber-200', 'opacity-60');
+                selectedBtn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600', '!opacity-100');
+                
+                alertBox.classList.add('bg-emerald-100', 'text-emerald-800');
+                alertBox.innerHTML = `🌟 Đúng rồi! Bé thông minh lắm!`;
+                
+                SoundFX.playCorrect();
+                startConfetti(65);
+                markBagAsOpened();
+            } else {
+                selectedBtn.classList.remove('bg-amber-50', 'border-amber-200', 'opacity-60');
+                selectedBtn.classList.add('bg-rose-500', 'text-white', 'border-rose-600', '!opacity-100');
+
+                // Nổi bật lên đáp án chính xác bằng viền xanh lá để bé học hỏi
+                allButtons.forEach((btn, idx) => {
+                    const optData = questionsData[currentBag].options[idx];
+                    if (optData.correct) {
+                        btn.classList.remove('opacity-60');
+                        btn.classList.add('border-emerald-500', 'border-4', 'bg-emerald-50');
+                    }
+                });
+
+                alertBox.classList.add('bg-rose-100', 'text-rose-800');
+                alertBox.innerHTML = `😢 Gần đúng rồi! Nhấn trái tim về thử lại túi này sau nhé!`;
+                
+                SoundFX.playWrong();
+            }
+        }
+
+        function submitSortingAnswer() {
+            let isCorrect = true;
+            for (let i = 0; i < correctOrderQ6.length; i++) {
+                if (currentOrderQ6[i] !== correctOrderQ6[i]) {
+                    isCorrect = false;
+                    break;
+                }
+            }
+
+            const alertBox = document.getElementById('feedback-alert');
+            alertBox.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+
+            if (isCorrect) {
+                alertBox.classList.add('bg-emerald-100', 'text-emerald-800');
+                alertBox.innerHTML = `🌟 Tuyệt vời! Bé sắp xếp các mẩu truyện rất chính xác!`;
+                SoundFX.playCorrect();
+                startConfetti(100);
+
+                document.getElementById('submit-action-container').classList.add('hidden');
+                
+                // Khóa khả năng kéo thả sau khi đã hoàn thành đúng
+                const items = document.querySelectorAll('#sorting-row > div');
+                items.forEach(item => {
+                    item.draggable = false;
+                    item.classList.add('pointer-events-none');
+                });
+
+                markBagAsOpened();
+            } else {
+                alertBox.classList.add('bg-rose-100', 'text-rose-800');
+                alertBox.innerHTML = `😢 Thứ tự các bức tranh chưa chính xác. Bé kéo đổi chỗ lại nhé!`;
+                SoundFX.playWrong();
+            }
+        }
+
+        function submitEssayAnswer(bagNum) {
+            const alertBox = document.getElementById('feedback-alert');
+            alertBox.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+
+            alertBox.classList.add('bg-emerald-100', 'text-emerald-800');
+            alertBox.innerHTML = `💖 Giọng kể của con thật truyền cảm và ấm áp! Con đã hoàn thành xuất sắc thử thách kể chuyện!`;
+            SoundFX.playCorrect();
+            startConfetti(80);
+
+            document.getElementById('submit-action-container').classList.add('hidden');
+
+            markBagAsOpened();
+        }
+
+        function markBagAsOpened() {
+            if (!openedBags[currentBag]) {
+                openedBags[currentBag] = true;
+                answeredQuestions++;
+                document.getElementById('progress-text').innerText = answeredQuestions;
+                
+                const targetBagBtn = document.getElementById(`bag-${currentBag}`);
+                if (targetBagBtn) {
+                    targetBagBtn.style.opacity = "0";
+                    targetBagBtn.style.transform = "scale(0)";
+                    targetBagBtn.style.pointerEvents = "none";
+                }
+            }
+        }
+
+        // Quay trở về lưới chọn túi mù
+        function backToGrid() {
+            SoundFX.playPop();
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('grid-screen').classList.remove('hidden');
+
+            // Bảo đảm túi mù được giải sẽ hoàn toàn biến mất khỏi giao diện lưới
+            for (let i = 1; i <= 8; i++) {
+                if (openedBags[i]) {
+                    const bag = document.getElementById(`bag-${i}`);
+                    if (bag) {
+                        bag.classList.add('invisible', 'pointer-events-none');
+                        bag.classList.remove('wiggle-hover');
+                    }
+                }
+            }
+
+            // Kiểm tra chiến thắng tất cả 8 túi mù
+            if (answeredQuestions === 8) {
+                setTimeout(() => {
+                    showCompletionModal();
+                }, 600);
+            }
+        }
+
+        // Nổi Modal Chúc mừng khi thắng cuộc hoàn chỉnh
+        function showCompletionModal() {
+            const modal = document.getElementById('completion-modal');
+            const box = document.getElementById('completion-box');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.remove('scale-90');
+                box.classList.add('scale-100');
+            }, 50);
+            startConfetti(150);
+            SoundFX.playCorrect();
+        }
+
+        // Khởi động lại toàn bộ trò chơi từ đầu
+        function restartGame() {
+            openedBags = {
+                1: false, 2: false, 3: false, 4: false,
+                5: false, 6: false, 7: false, 8: false
+            };
+            answeredQuestions = 0;
+            essayAnswers = { 7: "", 8: "" };
+            currentOrderQ6 = [...correctOrderQ6];
+            firstSelectedIndex = null;
+
+            document.getElementById('progress-text').innerText = "0";
+            
+            // Hiện lại tất cả các bao túi mù ngoài màn hình chính
+            for (let i = 1; i <= 8; i++) {
+                const bag = document.getElementById(`bag-${i}`);
+                if (bag) {
+                    bag.classList.remove('invisible', 'pointer-events-none');
+                    bag.classList.add('wiggle-hover');
+                    bag.style.opacity = "1";
+                    bag.style.transform = "none";
+                }
+            }
+
+            document.getElementById('completion-modal').classList.add('hidden');
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('grid-screen').classList.remove('hidden');
+            SoundFX.playPop();
+        }
+    </script>
+
+    <script>
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let confettiPieces = [];
+        let animationFrameId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        class Confetti {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * -canvas.height;
+                this.size = Math.random() * 8 + 6;
+                this.color = `hsl(${Math.random() * 360}, 95%, 65%)`;
+                this.speedX = Math.random() * 4 - 2;
+                this.speedY = Math.random() * 5 + 4;
+                this.rotation = Math.random() * 360;
+                this.rotationSpeed = Math.random() * 4 - 2;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.rotation += this.rotationSpeed;
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation * Math.PI / 180);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+                ctx.restore();
+            }
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let stillFalling = false;
+
+            confettiPieces.forEach(p => {
+                p.update();
+                p.draw();
+                if (p.y < canvas.height) {
+                    stillFalling = true;
+                }
+            });
+
+            if (stillFalling) {
+                animationFrameId = requestAnimationFrame(animateConfetti);
+            } else {
+                canvas.classList.add('hidden');
+                cancelAnimationFrame(animationFrameId);
+                confettiPieces = [];
+            }
+        }
+
+        function startConfetti(numPieces = 80) {
+            cancelAnimationFrame(animationFrameId);
+            resizeCanvas();
+            canvas.classList.remove('hidden');
+            confettiPieces = [];
+            for (let i = 0; i < numPieces; i++) {
+                confettiPieces.push(new Confetti());
+            }
+            animateConfetti();
+        }
+    </script>
+</body>
+</html>
+
+```
